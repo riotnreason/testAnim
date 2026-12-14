@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini — Nano Banana Easter Egg</title>
+    <!-- Tailwind CSS for sleek, responsive UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js for procedural pop/boing sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        gemini: {
+                            dark: '#0e1117',
+                            surface: '#161b22',
+                            light: '#f8fafc',
+                            blue: '#4285F4',
+                            purple: '#9B72CB',
+                            pink: '#D96570',
+                            banana: '#FFE135'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom subtle animations and slider styling */
+        body {
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        .gemini-gradient-text {
+            background: linear-gradient(90deg, #4285F4 0%, #9B72CB 45%, #D96570 85%, #FFE135 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .gemini-glow {
+            box-shadow: 0 0 40px -10px rgba(155, 114, 203, 0.35);
+        }
+
+        /* Range input styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #FFE135;
+            border: 2px solid #1e293b;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease;
+        }
+        input[type=range]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b0e14] dark:text-slate-100 transition-colors duration-300 font-sans h-screen w-screen relative">
+
+    <!-- Full-screen Interactive HTML5 Canvas -->
+    <canvas id="bananaCanvas" class="fixed inset-0 w-full h-full cursor-pointer z-10"></canvas>
+
+    <!-- Ambient Background Glow Orbs (Visual Depth) -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-500/10 dark:bg-blue-500/15 blur-3xl"></div>
+        <div class="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-purple-500/10 dark:bg-purple-500/15 blur-3xl"></div>
+        <div class="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-yellow-400/10 dark:bg-yellow-400/10 blur-3xl"></div>
+    </div>
+
+    <!-- Top Navigation Bar (Gemini Style) -->
+    <header class="fixed top-0 left-0 right-0 z-20 px-4 sm:px-6 py-4 flex items-center justify-between pointer-events-none">
+        <!-- Brand & Live Counter -->
+        <div class="flex items-center gap-3 pointer-events-auto">
+            <div class="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 px-3.5 py-2 rounded-2xl shadow-sm">
+                <!-- Gemini Sparkle SVG -->
+                <svg class="w-5 h-5 text-blue-500" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2C12.3 7.5 16.5 11.7 22 12C16.5 12.3 12.3 16.5 12 22C11.7 16.5 7.5 12.3 2 12C7.5 11.7 11.7 7.5 12 2Z" fill="url(#gemini-spark)"/>
+                    <defs>
+                        <linearGradient id="gemini-spark" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#4285F4"/>
+                            <stop offset="0.5" stop-color="#9B72CB"/>
+                            <stop offset="1" stop-color="#FFE135"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <span class="font-semibold text-sm sm:text-base tracking-tight">Gemini</span>
+                <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-yellow-400/20 text-yellow-700 dark:text-yellow-300 border border-yellow-400/30">
+                    Nano Banana
+                </span>
+            </div>
+
+            <!-- Live Active Bananas Badge -->
+            <div class="flex items-center gap-2 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 px-3.5 py-2 rounded-2xl shadow-sm">
+                <span class="text-base leading-none">🍌</span>
+                <div class="flex flex-col sm:flex-row sm:items-baseline sm:gap-1.5">
+                    <span id="bananaCount" class="font-bold text-sm sm:text-base tabular-nums text-slate-900 dark:text-white">0</span>
+                    <span class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium">active</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Controls: Sound Toggle, Theme Toggle, Controls Drawer Toggle -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <!-- Sound Effects Toggle -->
+            <button id="soundToggle" title="Toggle Pop Sound Effects" class="p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm text-slate-700 dark:text-slate-300">
+                <svg id="soundOnIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <svg id="soundOffIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+            </button>
+
+            <!-- Light/Dark Theme Toggle -->
+            <button id="themeToggle" title="Toggle Dark/Light Mode" class="p-2.5 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 transition shadow-sm text-slate-700 dark:text-slate-300">
+                <!-- Sun Icon -->
+                <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-yellow-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+                <!-- Moon Icon -->
+                <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Center Landing Hero Message (Pointer-events-none so clicks pass right through to bananas!) -->
+    <main id="heroOverlay" class="fixed inset-0 z-10 flex flex-col items-center justify-center px-6 text-center pointer-events-none transition-opacity duration-500">
+        <div class="max-w-xl mx-auto space-y-3">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200/60 dark:bg-slate-800/60 backdrop-blur-sm text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+                <span>✨ Interactive Easter Egg</span>
+            </div>
+            <h1 class="text-4xl sm:text-6xl font-bold tracking-tight">
+                Meet <span class="gemini-gradient-text">Nano Banana</span>
+            </h1>
+            <p class="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
+                Click or tap any floating banana—or anywhere on the canvas—to trigger a chain-reaction banana explosion.
+            </p>
+        </div>
+    </main>
+
+    <!-- Bottom Floating Control Dock -->
+    <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[94%] max-w-2xl pointer-events-auto">
+        <div class="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800 rounded-3xl p-3.5 sm:p-4 shadow-xl gemini-glow transition-all">
+            
+            <!-- Sliders Grid -->
+            <div id="controlsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-5 mb-3.5">
+                <!-- Explosion Count Control -->
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex justify-between items-center text-xs font-medium">
+                        <span class="text-slate-600 dark:text-slate-400">Burst Count</span>
+                        <span id="burstVal" class="font-bold text-slate-900 dark:text-yellow-300 tabular-nums">18</span>
+                    </div>
+                    <input id="burstSlider" type="range" min="5" max="60" value="18" class="w-full">
+                </div>
+
+                <!-- Gravity Control -->
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex justify-between items-center text-xs font-medium">
+                        <span class="text-slate-600 dark:text-slate-400">Gravity</span>
+                        <span id="gravityVal" class="font-bold text-slate-900 dark:text-yellow-300 tabular-nums">0.35</span>
+                    </div>
+                    <input id="gravitySlider" type="range" min="0" max="1.0" step="0.05" value="0.35" class="w-full">
+                </div>
+
+                <!-- Banana Size Control -->
+                <div class="flex flex-col gap-1.5">
+                    <div class="flex justify-between items-center text-xs font-medium">
+                        <span class="text-slate-600 dark:text-slate-400">Banana Size</span>
+                        <span id="sizeVal" class="font-bold text-slate-900 dark:text-yellow-300 tabular-nums">36px</span>
+                    </div>
+                    <input id="sizeSlider" type="range" min="18" max="72" value="36" class="w-full">
+                </div>
+            </div>
+
+            <!-- Action Buttons Row -->
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/80">
+                <div class="flex items-center gap-2">
+                    <button id="megaBurstBtn" class="px-3.5 py-2 rounded-2xl bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 hover:opacity-95 active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                        <span>💥</span>
+                        <span>Mega Burst</span>
+                    </button>
+                    <button id="toggleControlsBtn" class="sm:hidden px-3 py-2 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-xs">
+                        Sliders
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="hidden md:inline text-xs text-slate-400 dark:text-slate-500 mr-1">
+                        Total exploded: <strong id="explodedTotal" class="text-slate-600 dark:text-slate-300 tabular-nums">0</strong>
+                    </span>
+                    <button id="resetBtn" class="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 active:scale-95 text-slate-700 dark:text-slate-200 font-medium text-xs sm:text-sm transition flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Reset</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Gemini Exploding Bananas Interactive Engine
+         * Uses HTML5 Canvas + Pre-rendered Vector Banana Sprite + 2D Particle Physics
+         */
+        (function () {
+            const canvas = document.getElementById('bananaCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // UI Elements
+            const bananaCountEl = document.getElementById('bananaCount');
+            const explodedTotalEl = document.getElementById('explodedTotal');
+            const burstSlider = document.getElementById('burstSlider');
+            const gravitySlider = document.getElementById('gravitySlider');
+            const sizeSlider = document.getElementById('sizeSlider');
+            const burstVal = document.getElementById('burstVal');
+            const gravityVal = document.getElementById('gravityVal');
+            const sizeVal = document.getElementById('sizeVal');
+            const megaBurstBtn = document.getElementById('megaBurstBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const themeToggle = document.getElementById('themeToggle');
+            const soundToggle = document.getElementById('soundToggle');
+            const soundOnIcon = document.getElementById('soundOnIcon');
+            const soundOffIcon = document.getElementById('soundOffIcon');
+            const controlsGrid = document.getElementById('controlsGrid');
+            const toggleControlsBtn = document.getElementById('toggleControlsBtn');
+
+            // Configuration State
+            const config = {
+                burstCount: parseInt(burstSlider.value, 10),
+                gravity: parseFloat(gravitySlider.value),
+                baseSize: parseInt(sizeSlider.value, 10),
+                maxParticles: 900, // Cap to keep 60fps smooth on mobile & desktop
+                ambientCount: 14,  // Floating/bouncing bananas always present
+                soundEnabled: false
+            };
+
+            let width = window.innerWidth;
+            let height = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            let bananas = [];
+            let shockwaves = [];
+            let sparkles = [];
+            let totalExploded = 0;
+
+            // Optional Tone.js Synthesizer for playful pop sounds
+            let popSynth = null;
+            function playPopSound(pitchShift = 0) {
+                if (!config.soundEnabled) return;
+                try {
+                    if (!popSynth) {
+                        popSynth = new Tone.MembraneSynth({
+                            pitchDecay: 0.03,
+                            octaves: 2.5,
+                            oscillator: { type: 'sine' },
+                            envelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.05 }
+                        }).toDestination();
+                        popSynth.volume.value = -10;
+                    }
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    const notes = ['C4', 'E4', 'G4', 'A4', 'C5', 'D5'];
+                    const note = notes[Math.floor(Math.random() * notes.length)];
+                    popSynth.triggerAttackRelease(note, '32n');
+                } catch (err) {
+                    // Fail silently if audio blocked
+                }
+            }
+
+            /**
+             * Pre-render a crisp, high-DPI custom vector banana sprite onto an offscreen canvas.
+             * Drawing an offscreen canvas is vastly faster than fillText(emoji) every frame!
+             */
+            const spriteCanvas = document.createElement('canvas');
+            const spriteSize = 128;
+            spriteCanvas.width = spriteSize;
+            spriteCanvas.height = spriteSize;
+            const sCtx = spriteCanvas.getContext('2d');
+
+            function renderBananaSprite() {
+                sCtx.clearRect(0, 0, spriteSize, spriteSize);
+                sCtx.save();
+                sCtx.translate(spriteSize / 2, spriteSize / 2);
+
+                // Banana body crescent
+                sCtx.beginPath();
+                sCtx.moveTo(-36, -24);
+                sCtx.bezierCurveTo(-42, 18, -8, 46, 38, 26);
+                sCtx.bezierCurveTo(44, 23, 45, 16, 40, 13);
+                sCtx.bezierCurveTo(6, 24, -18, 4, -22, -26);
+                sCtx.closePath();
+
+                // Rich yellow gradient fill
+                const grad = sCtx.createLinearGradient(-35, -25, 40, 30);
+                grad.addColorStop(0, '#FFF176');
+                grad.addColorStop(0.5, '#FFE135');
+                grad.addColorStop(1, '#FBC02D');
+                sCtx.fillStyle = grad;
+                sCtx.fill();
+
+                // Subtle outline
+                sCtx.lineWidth = 3;
+                sCtx.strokeStyle = '#E6A800';
+                sCtx.stroke();
+
+                // Inner highlight ridge
+                sCtx.beginPath();
+                sCtx.moveTo(-24, -14);
+                sCtx.bezierCurveTo(-22, 12, 2, 26, 32, 18);
+                sCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                sCtx.lineWidth = 3;
+                sCtx.lineCap = 'round';
+                sCtx.stroke();
+
+                // Stem (top left)
+                sCtx.beginPath();
+                sCtx.moveTo(-36, -24);
+                sCtx.lineTo(-42, -33);
+                sCtx.lineTo(-32, -35);
+                sCtx.lineTo(-22, -26);
+                sCtx.closePath();
+                sCtx.fillStyle = '#8D6E63';
+                sCtx.fill();
+
+                // Dark tip (bottom right)
+                sCtx.beginPath();
+                sCtx.arc(40, 20, 4.5, 0, Math.PI * 2);
+                sCtx.fillStyle = '#5D4037';
+                sCtx.fill();
+
+                sCtx.restore();
+            }
+            renderBananaSprite();
+
+            /**
+             * Resize Canvas to fit viewport cleanly with High-DPI scaling
+             */
+            function resizeCanvas() {
+                width = window.innerWidth;
+                height = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            /**
+             * Banana Particle Class
+             * Supports two modes:
+             * 1. 'ambient': Floats and gently bounces off screen edges so there's always targets to click.
+             * 2. 'burst': Explodes outward with high velocity, spin, and gravity.
+             */
+            class Banana {
+                constructor(x, y, mode = 'ambient') {
+                    this.x = x;
+                    this.y = y;
+                    this.mode = mode;
+                    this.size = config.baseSize * (0.8 + Math.random() * 0.45);
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.flip = Math.random() < 0.5 ? 1 : -1;
+                    this.alpha = 1;
+                    this.bounces = 0;
+
+                    if (mode === 'ambient') {
+                        const speed = 0.8 + Math.random() * 1.4;
+                        const dir = Math.random() * Math.PI * 2;
+                        this.vx = Math.cos(dir) * speed;
+                        this.vy = Math.sin(dir) * speed;
+                        this.vAngle = (Math.random() - 0.5) * 0.04;
+                        this.pulseOffset = Math.random() * Math.PI * 2;
+                    } else {
+                        // Explosive radial burst
+                        const angle = Math.random() * Math.PI * 2;
+                        const force = 5 + Math.random() * 13;
+                        this.vx = Math.cos(angle) * force;
+                        this.vy = Math.sin(angle) * force - (2 + Math.random() * 5); // Upward bias
+                        this.vAngle = (Math.random() - 0.5) * 0.32;
+                    }
+                }
+
+                update(time) {
+                    if (this.mode === 'ambient') {
+                        this.x += this.vx;
+                        this.y += this.vy;
+                        this.angle += this.vAngle;
+
+                        // Gentle screen-edge bouncing
+                        const pad = this.size * 0.5;
+                        if (this.x < pad) {
+                            this.x = pad;
+                            this.vx = Math.abs(this.vx);
+                        } else if (this.x > width - pad) {
+                            this.x = width - pad;
+                            this.vx = -Math.abs(this.vx);
+                        }
+
+                        if (this.y < pad + 56) { // Keep clear of top header
+                            this.y = pad + 56;
+                            this.vy = Math.abs(this.vy);
+                        } else if (this.y > height - pad - 110) { // Keep clear of bottom dock
+                            this.y = height - pad - 110;
+                            this.vy = -Math.abs(this.vy);
+                        }
+                        return true;
+                    } else {
+                        // Burst physics: air drag + gravity + spin
+                        this.vx *= 0.992;
+                        this.vy += config.gravity;
+                        this.x += this.vx;
+                        this.y += this.vy;
+                        this.angle += this.vAngle;
+
+                        // Bounce off side walls
+                        const radius = this.size * 0.4;
+                        if (this.x < radius) {
+                            this.x = radius;
+                            this.vx *= -0.75;
+                        } else if (this.x > width - radius) {
+                            this.x = width - radius;
+                            this.vx *= -0.75;
+                        }
+
+                        // Bounce off bottom floor once or twice if gravity is active
+                        if (config.gravity > 0 && this.y > height - radius && this.vy > 0 && this.bounces < 1) {
+                            this.y = height - radius;
+                            this.vy *= -0.55;
+                            this.vx *= 0.85;
+                            this.bounces++;
+                        }
+
+                        // Fade out if zero-gravity mode is used so screen doesn't lock up forever
+                        if (config.gravity === 0) {
+                            this.alpha -= 0.008;
+                        }
+
+                        // Keep alive while inside screen bounds + margin
+                        return (
+                            this.alpha > 0.02 &&
+                            this.y < height + this.size * 2 &&
+                            this.y > -height
+                        );
+                    }
+                }
+
+                draw(ctx, time) {
+                    ctx.save();
+                    ctx.globalAlpha = this.alpha;
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.angle);
+
+                    let scale = 1;
+                    if (this.mode === 'ambient') {
+                        scale = 1 + Math.sin(time * 0.003 + this.pulseOffset) * 0.06;
+                    }
+                    ctx.scale(this.flip * scale, scale);
+
+                    const drawSize = this.size;
+                    ctx.drawImage(
+                        spriteCanvas,
+                        -drawSize / 2,
+                        -drawSize / 2,
+                        drawSize,
+                        drawSize
+                    );
+                    ctx.restore();
+                }
+
+                contains(px, py) {
+                    const dx = px - this.x;
+                    const dy = py - this.y;
+                    const hitRadius = Math.max(this.size * 0.65, 28); // Generous touch target
+                    return dx * dx + dy * dy <= hitRadius * hitRadius;
+                }
+            }
+
+            /**
+             * Visual Shockwave Ring & Gemini Sparkles on Explosion
+             */
+            class Shockwave {
+                constructor(x, y) {
+                    this.x = x;
+                    this.y = y;
+                    this.radius = 8;
+                    this.maxRadius = 70 + Math.random() * 40;
+                    this.alpha = 0.85;
+                }
+                update() {
+                    this.radius += (this.maxRadius - this.radius) * 0.18;
+                    this.alpha -= 0.045;
+                    return this.alpha > 0;
+                }
+                draw(ctx) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(255, 225, 53, ${this.alpha})`;
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+
+            class Sparkle {
+                constructor(x, y) {
+                    this.x = x;
+                    this.y = y;
+                    const a = Math.random() * Math.PI * 2;
+                    const spd = 2 + Math.random() * 7;
+                    this.vx = Math.cos(a) * spd;
+                    this.vy = Math.sin(a) * spd;
+                    this.size = 3 + Math.random() * 4;
+                    this.alpha = 1;
+                    const colors = ['#4285F4', '#9B72CB', '#D96570', '#FFE135'];
+                    this.color = colors[Math.floor(Math.random() * colors.length)];
+                }
+                update() {
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    this.vx *= 0.94;
+                    this.vy *= 0.94;
+                    this.alpha -= 0.035;
+                    return this.alpha > 0;
+                }
+                draw(ctx) {
+                    ctx.save();
+                    ctx.globalAlpha = this.alpha;
+                    ctx.fillStyle = this.color;
+                    ctx.translate(this.x, this.y);
+                    // 4-point Gemini star
+                    ctx.beginPath();
+                    const s = this.size;
+                    ctx.moveTo(0, -s);
+                    ctx.quadraticCurveTo(0, 0, s, 0);
+                    ctx.quadraticCurveTo(0, 0, 0, s);
+                    ctx.quadraticCurveTo(0, 0, -s, 0);
+                    ctx.quadraticCurveTo(0, 0, 0, -s);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            /**
+             * Spawn initial floating bananas
+             */
+            function spawnAmbientBananas(count = config.ambientCount) {
+                for (let i = 0; i < count; i++) {
+                    const x = 60 + Math.random() * (width - 120);
+                    const y = 90 + Math.random() * (height - 220);
+                    bananas.push(new Banana(x, y, 'ambient'));
+                }
+            }
+
+            /**
+             * Trigger an explosion at (x, y)
+             */
+            function explodeAt(x, y, customCount = null) {
+                const count = customCount !== null ? customCount : config.burstCount;
+                totalExploded++;
+                explodedTotalEl.textContent = totalExploded.toLocaleString();
+
+                playPopSound();
+                shockwaves.push(new Shockwave(x, y));
+
+                // Add Gemini color sparkles
+                for (let i = 0; i < 10; i++) {
+                    sparkles.push(new Sparkle(x, y));
+                }
+
+                // Spawn burst bananas (respecting max performance cap)
+                for (let i = 0; i < count; i++) {
+                    if (bananas.length >= config.maxParticles) {
+                        // Recycle oldest burst banana if at cap
+                        const oldestBurstIdx = bananas.findIndex(b => b.mode === 'burst');
+                        if (oldestBurstIdx !== -1) {
+                            bananas.splice(oldestBurstIdx, 1);
+                        } else {
+                            break;
+                        }
+                    }
+                    bananas.push(new Banana(x, y, 'burst'));
+                }
+            }
+
+            /**
+             * Handle Pointer Click / Touch on Canvas
+             */
+            function handleCanvasPointer(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                const x = clientX - rect.left;
+                const y = clientY - rect.top;
+
+                // Check if user clicked directly on an existing banana (from top-most to bottom-most)
+                let hitIndex = -1;
+                for (let i = bananas.length - 1; i >= 0; i--) {
+                    if (bananas[i].contains(x, y)) {
+                        hitIndex = i;
+                        break;
+                    }
+                }
+
+                if (hitIndex !== -1) {
+                    const target = bananas[hitIndex];
+                    const blastX = target.x;
+                    const blastY = target.y;
+                    const wasAmbient = target.mode === 'ambient';
+
+                    // Remove clicked banana
+                    bananas.splice(hitIndex, 1);
+
+                    // Explode from its center!
+                    explodeAt(blastX, blastY);
+
+                    // Replenish ambient banana after a brief moment so screen never becomes empty
+                    if (wasAmbient) {
+                        setTimeout(() => {
+                            const currentAmbient = bananas.filter(b => b.mode === 'ambient').length;
+                            if (currentAmbient < config.ambientCount) {
+                                spawnAmbientBananas(1);
+                            }
+                        }, 600);
+                    }
+                } else {
+                    // Clicking empty space also triggers a banana burst right at cursor
+                    explodeAt(x, y);
+                }
+            }
+
+            // Mouse & Touch Event Listeners
+            canvas.addEventListener('pointerdown', (e) => {
+                // Only left click or touch
+                if (e.button !== undefined && e.button !== 0) return;
+                handleCanvasPointer(e.clientX, e.clientY);
+            });
+
+            // Hover cursor feedback when hovering over a banana
+            canvas.addEventListener('pointermove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const hovering = bananas.some(b => b.contains(x, y));
+                canvas.style.cursor = hovering ? 'pointer' : 'crosshair';
+            });
+
+            /**
+             * Main Animation Loop
+             */
+            function animate(time) {
+                ctx.clearRect(0, 0, width, height);
+
+                // Update & draw shockwaves
+                for (let i = shockwaves.length - 1; i >= 0; i--) {
+                    if (!shockwaves[i].update()) {
+                        shockwaves.splice(i, 1);
+                    } else {
+                        shockwaves[i].draw(ctx);
+                    }
+                }
+
+                // Update & draw bananas
+                for (let i = bananas.length - 1; i >= 0; i--) {
+                    const b = bananas[i];
+                    if (!b.update(time)) {
+                        bananas.splice(i, 1);
+                    } else {
+                        b.draw(ctx, time);
+                    }
+                }
+
+                // Update & draw sparkles
+                for (let i = sparkles.length - 1; i >= 0; i--) {
+                    if (!sparkles[i].update()) {
+                        sparkles.splice(i, 1);
+                    } else {
+                        sparkles[i].draw(ctx);
+                    }
+                }
+
+                // Update live active counter
+                bananaCountEl.textContent = bananas.length.toLocaleString();
+
+                requestAnimationFrame(animate);
+            }
+
+            /**
+             * UI Control Bindings
+             */
+            burstSlider.addEventListener('input', (e) => {
+                config.burstCount = parseInt(e.target.value, 10);
+                burstVal.textContent = config.burstCount;
+            });
+
+            gravitySlider.addEventListener('input', (e) => {
+                config.gravity = parseFloat(e.target.value);
+                gravityVal.textContent = config.gravity.toFixed(2);
+            });
+
+            sizeSlider.addEventListener('input', (e) => {
+                config.baseSize = parseInt(e.target.value, 10);
+                sizeVal.textContent = `${config.baseSize}px`;
+                // Smoothly update ambient banana sizes to match
+                bananas.forEach(b => {
+                    if (b.mode === 'ambient') {
+                        b.size = config.baseSize * (0.85 + Math.random() * 0.3);
+                    }
+                });
+            });
+
+            // Mega Burst Button: Detonates all floating bananas at once!
+            megaBurstBtn.addEventListener('click', () => {
+                const ambientList = bananas.filter(b => b.mode === 'ambient');
+                if (ambientList.length > 0) {
+                    ambientList.slice(0, 6).forEach((b, idx) => {
+                        setTimeout(() => {
+                            const index = bananas.indexOf(b);
+                            if (index !== -1) {
+                                bananas.splice(index, 1);
+                                explodeAt(b.x, b.y, Math.max(10, Math.floor(config.burstCount * 0.8)));
+                            }
+                        }, idx * 55);
+                    });
+                    setTimeout(() => spawnAmbientBananas(6), 700);
+                } else {
+                    explodeAt(width / 2, height * 0.4, config.burstCount * 2);
+                }
+            });
+
+            // Reset / Clear Screen Button
+            resetBtn.addEventListener('click', () => {
+                bananas = [];
+                shockwaves = [];
+                sparkles = [];
+                spawnAmbientBananas(config.ambientCount);
+            });
+
+            // Dark / Light Theme Toggle
+            themeToggle.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+            });
+
+            // Sound Toggle
+            soundToggle.addEventListener('click', () => {
+                config.soundEnabled = !config.soundEnabled;
+                if (config.soundEnabled) {
+                    soundOnIcon.classList.remove('hidden');
+                    soundOffIcon.classList.add('hidden');
+                    playPopSound();
+                } else {
+                    soundOnIcon.classList.add('hidden');
+                    soundOffIcon.classList.remove('hidden');
+                }
+            });
+
+            // Mobile Sliders Collapse Toggle
+            let slidersVisible = true;
+            toggleControlsBtn.addEventListener('click', () => {
+                slidersVisible = !slidersVisible;
+                controlsGrid.classList.toggle('hidden', !slidersVisible);
+            });
+
+            // Start everything cleanly on window load
+            window.addEventListener('load', () => {
+                spawnAmbientBananas(config.ambientCount);
+                requestAnimationFrame(animate);
+            });
+        })();
+    </script>
+</body>
+</html>
